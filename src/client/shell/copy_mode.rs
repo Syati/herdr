@@ -112,10 +112,10 @@ impl ClientShellState {
         if self.route_configured_copy_mode_key(key, outcome) {
             return;
         }
-        if key.code == KeyCode::Esc && self.copy_mode_keys.contains_key("exit") {
+        if key.code == KeyCode::Esc && self.config.copy_mode_keys.contains_key("exit") {
             return;
         }
-        if key.code == KeyCode::Enter && self.copy_mode_keys.contains_key("copy") {
+        if key.code == KeyCode::Enter && self.config.copy_mode_keys.contains_key("copy") {
             return;
         }
         match key.code {
@@ -152,49 +152,49 @@ impl ClientShellState {
                 return;
             }
             KeyCode::Left => {
-                if self.copy_mode_keys.contains_key("move_left") {
+                if self.config.copy_mode_keys.contains_key("move_left") {
                     return;
                 }
                 self.move_copy_cursor(0, -1, outcome);
                 return;
             }
             KeyCode::Down => {
-                if self.copy_mode_keys.contains_key("move_down") {
+                if self.config.copy_mode_keys.contains_key("move_down") {
                     return;
                 }
                 self.move_copy_cursor(1, 0, outcome);
                 return;
             }
             KeyCode::Up => {
-                if self.copy_mode_keys.contains_key("move_up") {
+                if self.config.copy_mode_keys.contains_key("move_up") {
                     return;
                 }
                 self.move_copy_cursor(-1, 0, outcome);
                 return;
             }
             KeyCode::Right => {
-                if self.copy_mode_keys.contains_key("move_right") {
+                if self.config.copy_mode_keys.contains_key("move_right") {
                     return;
                 }
                 self.move_copy_cursor(0, 1, outcome);
                 return;
             }
             KeyCode::PageUp => {
-                if self.copy_mode_keys.contains_key("page_up") {
+                if self.config.copy_mode_keys.contains_key("page_up") {
                     return;
                 }
                 self.move_copy_page(-1, false, outcome);
                 return;
             }
             KeyCode::PageDown => {
-                if self.copy_mode_keys.contains_key("page_down") {
+                if self.config.copy_mode_keys.contains_key("page_down") {
                     return;
                 }
                 self.move_copy_page(1, false, outcome);
                 return;
             }
             KeyCode::Home => {
-                if self.copy_mode_keys.contains_key("line_start") {
+                if self.config.copy_mode_keys.contains_key("line_start") {
                     return;
                 }
                 self.set_copy_cursor_col(0);
@@ -203,7 +203,7 @@ impl ClientShellState {
                 return;
             }
             KeyCode::End => {
-                if self.copy_mode_keys.contains_key("line_end") {
+                if self.config.copy_mode_keys.contains_key("line_end") {
                     return;
                 }
                 self.request_copy_motion(crate::api::schema::PaneCopyMotion::LineEnd, outcome);
@@ -214,28 +214,28 @@ impl ClientShellState {
 
         match (key.code, key.modifiers) {
             (KeyCode::Char('b'), modifiers) if modifiers.contains(KeyModifiers::CONTROL) => {
-                if self.copy_mode_keys.contains_key("page_up") {
+                if self.config.copy_mode_keys.contains_key("page_up") {
                     return;
                 }
                 self.move_copy_page(-1, false, outcome);
                 return;
             }
             (KeyCode::Char('f'), modifiers) if modifiers.contains(KeyModifiers::CONTROL) => {
-                if self.copy_mode_keys.contains_key("page_down") {
+                if self.config.copy_mode_keys.contains_key("page_down") {
                     return;
                 }
                 self.move_copy_page(1, false, outcome);
                 return;
             }
             (KeyCode::Char('u'), modifiers) if modifiers.contains(KeyModifiers::CONTROL) => {
-                if self.copy_mode_keys.contains_key("half_page_up") {
+                if self.config.copy_mode_keys.contains_key("half_page_up") {
                     return;
                 }
                 self.move_copy_page(-1, true, outcome);
                 return;
             }
             (KeyCode::Char('d'), modifiers) if modifiers.contains(KeyModifiers::CONTROL) => {
-                if self.copy_mode_keys.contains_key("half_page_down") {
+                if self.config.copy_mode_keys.contains_key("half_page_down") {
                     return;
                 }
                 self.move_copy_page(1, true, outcome);
