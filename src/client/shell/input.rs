@@ -722,6 +722,7 @@ impl ClientShellState {
                     .as_ref()
                     .is_none_or(|copy_mode| copy_mode.search_prompt.is_none())
                     && self.config.keybinds.matches_prefix(key)
+                    && !self.has_configured_copy_mode_key(key)
                 {
                     self.mode = ClientShellMode::Prefix;
                     outcome.repaint = true;

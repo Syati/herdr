@@ -109,6 +109,15 @@ impl ClientShellState {
         if self.route_copy_search_prompt_key(key, outcome) {
             return;
         }
+        if self.route_configured_copy_mode_key(key, outcome) {
+            return;
+        }
+        if key.code == KeyCode::Esc && self.copy_mode_keys.contains_key("exit") {
+            return;
+        }
+        if key.code == KeyCode::Enter && self.copy_mode_keys.contains_key("copy") {
+            return;
+        }
         match key.code {
             KeyCode::Esc => {
                 let should_clear = self.copy_mode.as_ref().is_some_and(|copy_mode| {
@@ -143,36 +152,60 @@ impl ClientShellState {
                 return;
             }
             KeyCode::Left => {
+                if self.copy_mode_keys.contains_key("move_left") {
+                    return;
+                }
                 self.move_copy_cursor(0, -1, outcome);
                 return;
             }
             KeyCode::Down => {
+                if self.copy_mode_keys.contains_key("move_down") {
+                    return;
+                }
                 self.move_copy_cursor(1, 0, outcome);
                 return;
             }
             KeyCode::Up => {
+                if self.copy_mode_keys.contains_key("move_up") {
+                    return;
+                }
                 self.move_copy_cursor(-1, 0, outcome);
                 return;
             }
             KeyCode::Right => {
+                if self.copy_mode_keys.contains_key("move_right") {
+                    return;
+                }
                 self.move_copy_cursor(0, 1, outcome);
                 return;
             }
             KeyCode::PageUp => {
+                if self.copy_mode_keys.contains_key("page_up") {
+                    return;
+                }
                 self.move_copy_page(-1, false, outcome);
                 return;
             }
             KeyCode::PageDown => {
+                if self.copy_mode_keys.contains_key("page_down") {
+                    return;
+                }
                 self.move_copy_page(1, false, outcome);
                 return;
             }
             KeyCode::Home => {
+                if self.copy_mode_keys.contains_key("line_start") {
+                    return;
+                }
                 self.set_copy_cursor_col(0);
                 self.sync_copy_selection();
                 outcome.repaint = true;
                 return;
             }
             KeyCode::End => {
+                if self.copy_mode_keys.contains_key("line_end") {
+                    return;
+                }
                 self.request_copy_motion(crate::api::schema::PaneCopyMotion::LineEnd, outcome);
                 return;
             }
@@ -181,18 +214,30 @@ impl ClientShellState {
 
         match (key.code, key.modifiers) {
             (KeyCode::Char('b'), modifiers) if modifiers.contains(KeyModifiers::CONTROL) => {
+                if self.copy_mode_keys.contains_key("page_up") {
+                    return;
+                }
                 self.move_copy_page(-1, false, outcome);
                 return;
             }
             (KeyCode::Char('f'), modifiers) if modifiers.contains(KeyModifiers::CONTROL) => {
+                if self.copy_mode_keys.contains_key("page_down") {
+                    return;
+                }
                 self.move_copy_page(1, false, outcome);
                 return;
             }
             (KeyCode::Char('u'), modifiers) if modifiers.contains(KeyModifiers::CONTROL) => {
+                if self.copy_mode_keys.contains_key("half_page_up") {
+                    return;
+                }
                 self.move_copy_page(-1, true, outcome);
                 return;
             }
             (KeyCode::Char('d'), modifiers) if modifiers.contains(KeyModifiers::CONTROL) => {
+                if self.copy_mode_keys.contains_key("half_page_down") {
+                    return;
+                }
                 self.move_copy_page(1, true, outcome);
                 return;
             }
@@ -202,6 +247,9 @@ impl ClientShellState {
         let Some(command) = crate::copy_mode::copy_mode_command_char(key.clone()) else {
             return;
         };
+        if self.copy_mode_command_is_overridden(command) {
+            return;
+        }
         match command {
             'q' => self.exit_copy_mode(false, outcome),
             'y' => {
@@ -260,6 +308,138 @@ impl ClientShellState {
             _ => return,
         }
         outcome.repaint = true;
+    }
+
+    pub(super) fn has_configured_copy_mode_key(&self, key: &crate::input::TerminalKey) -> bool {
+        self.config.copy_mode_keys.values().any(|bindings| {
+            let values = match bindings {
+                crate::config::BindingConfig::One(value) => std::slice::from_ref(value),
+                crate::config::BindingConfig::Many(values) => values.as_slice(),
+            };
+            values.iter().any(|label| {
+                crate::config::parse_key_combo(label)
+                    .is_some_and(|combo| crate::config::terminal_key_matches_combo(key, combo))
+            })
+        })
+    }
+
+    fn route_configured_copy_mode_key(
+        &mut self,
+        key: &crate::input::TerminalKey,
+        outcome: &mut ClientShellInput,
+    ) -> bool {
+        let matched = self
+            .config
+            .copy_mode_keys
+            .iter()
+            .find_map(|(action, bindings)| {
+                let values = match bindings {
+                    crate::config::BindingConfig::One(value) => std::slice::from_ref(value),
+                    crate::config::BindingConfig::Many(values) => values.as_slice(),
+                };
+                values
+                    .iter()
+                    .any(|label| {
+                        crate::config::parse_key_combo(label).is_some_and(|combo| {
+                            crate::config::terminal_key_matches_combo(key, combo)
+                        })
+                    })
+                    .then_some(action.clone())
+            });
+        let Some(action) = matched else {
+            return false;
+        };
+
+        match action.as_str() {
+            "move_left" => self.move_copy_cursor(0, -1, outcome),
+            "move_right" => self.move_copy_cursor(0, 1, outcome),
+            "move_up" => self.move_copy_cursor(-1, 0, outcome),
+            "move_down" => self.move_copy_cursor(1, 0, outcome),
+            "page_up" => self.move_copy_page(-1, false, outcome),
+            "page_down" => self.move_copy_page(1, false, outcome),
+            "half_page_up" => self.move_copy_page(-1, true, outcome),
+            "half_page_down" => self.move_copy_page(1, true, outcome),
+            "line_start" => self.set_copy_cursor_col(0),
+            "line_end" => self
+                .request_copy_motion(crate::api::schema::PaneCopyMotion::LineEnd, outcome),
+            "first_non_blank" => self.request_copy_motion(
+                crate::api::schema::PaneCopyMotion::FirstNonBlank,
+                outcome,
+            ),
+            "history_start" => self.move_copy_history(true, outcome),
+            "history_end" => self.move_copy_history(false, outcome),
+            "select" => self.begin_copy_selection(false),
+            "select_line" => self.begin_copy_selection(true),
+            "copy" => {
+                if !self.defer_copy_until_search_result() {
+                    self.exit_copy_mode(true, outcome);
+                }
+            }
+            "exit" => self.exit_copy_mode(false, outcome),
+            "next_word" => self
+                .request_copy_motion(crate::api::schema::PaneCopyMotion::NextWordStart, outcome),
+            "previous_word" => self.request_copy_motion(
+                crate::api::schema::PaneCopyMotion::PreviousWordStart,
+                outcome,
+            ),
+            "next_word_end" => self
+                .request_copy_motion(crate::api::schema::PaneCopyMotion::NextWordEnd, outcome),
+            "next_big_word" => self
+                .request_copy_motion(crate::api::schema::PaneCopyMotion::NextBigWordStart, outcome),
+            "previous_big_word" => self.request_copy_motion(
+                crate::api::schema::PaneCopyMotion::PreviousBigWordStart,
+                outcome,
+            ),
+            "next_big_word_end" => self.request_copy_motion(
+                crate::api::schema::PaneCopyMotion::NextBigWordEnd,
+                outcome,
+            ),
+            "previous_paragraph" => self.request_copy_motion(crate::api::schema::PaneCopyMotion::PreviousParagraph, outcome),
+            "next_paragraph" => self
+                .request_copy_motion(crate::api::schema::PaneCopyMotion::NextParagraph, outcome),
+            "search_forward" => self.open_copy_search(crate::api::schema::PaneCopySearchDirection::Forward),
+            "search_backward" => self.open_copy_search(crate::api::schema::PaneCopySearchDirection::Backward),
+            "repeat_search" => self.repeat_copy_search(false, outcome),
+            "repeat_search_reverse" => self.repeat_copy_search(true, outcome),
+            _ => return false,
+        }
+        if matches!(action.as_str(), "line_start" | "select" | "select_line") {
+            self.sync_copy_selection();
+        }
+        outcome.repaint = true;
+        true
+    }
+
+    fn copy_mode_command_is_overridden(&self, command: char) -> bool {
+        let action = match command {
+            'q' => "exit",
+            'y' => "copy",
+            'v' | ' ' => "select",
+            'V' => "select_line",
+            'h' => "move_left",
+            'j' => "move_down",
+            'k' => "move_up",
+            'l' => "move_right",
+            'g' => "history_start",
+            'G' => "history_end",
+            '0' => "line_start",
+            '$' => "line_end",
+            '^' => "first_non_blank",
+            '/' => "search_forward",
+            '?' => "search_backward",
+            'n' => "repeat_search",
+            'N' => "repeat_search_reverse",
+            'w' => "next_word",
+            'b' => "previous_word",
+            'e' => "next_word_end",
+            'W' => "next_big_word",
+            'B' => "previous_big_word",
+            'E' => "next_big_word_end",
+            '{' => "previous_paragraph",
+            '}' => "next_paragraph",
+            _ => return false,
+        };
+        self.config.copy_mode_keys.contains_key(action)
     }
 
     fn route_copy_search_prompt_key(

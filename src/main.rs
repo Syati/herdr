@@ -222,6 +222,19 @@ const DEFAULT_CONFIG: &str = r##"# herdr configuration
 # workspaces = "" # e.g. "ctrl+shift" makes ctrl+shift+1..9 switch workspaces directly
 # agents = ""     # e.g. "alt" makes alt+1..9 focus agent rows directly
 
+# Override keys used while keyboard copy mode is active. Configured actions
+# replace their built-in bindings; values can be one key or an array.
+# [copy_mode.keys]
+# move_left = ["ctrl+b", "left"]
+# move_right = ["ctrl+f", "right"]
+# move_up = "ctrl+p"
+# move_down = "ctrl+n"
+# line_start = "ctrl+a"
+# line_end = "ctrl+e"
+# select = "ctrl+space"
+# copy = "ctrl+w"
+# exit = "q"
+
 # Size of the virtual terminal used when no client is attached.
 # Attached clients always use their own terminal size.
 [server]

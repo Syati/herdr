@@ -166,6 +166,7 @@ impl ClientShellConfig {
                     keybinds: config.keybinds(),
                 }),
             local_keys: config.keys.clone(),
+            copy_mode_keys: config.copy_mode.keys.clone(),
             keybinding_source: ClientShellKeybindingSource::Local,
             prompt_new_tab_name: config.ui.prompt_new_tab_name,
             prompt_new_workspace_name: config.ui.prompt_new_workspace_name,
@@ -356,6 +357,10 @@ impl ClientShellConfig {
                         .map(|diagnostic| format!("{diagnostic}; kept current keybinds")),
                 ),
             }
+        }
+
+        if !invalid_section("copy_mode") {
+            self.copy_mode_keys = config.copy_mode.keys.clone();
         }
 
         if !invalid_section("ui") {
