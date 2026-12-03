@@ -360,12 +360,12 @@ impl ClientShellState {
             "half_page_up" => self.move_copy_page(-1, true, outcome),
             "half_page_down" => self.move_copy_page(1, true, outcome),
             "line_start" => self.set_copy_cursor_col(0),
-            "line_end" => self
-                .request_copy_motion(crate::api::schema::PaneCopyMotion::LineEnd, outcome),
-            "first_non_blank" => self.request_copy_motion(
-                crate::api::schema::PaneCopyMotion::FirstNonBlank,
-                outcome,
-            ),
+            "line_end" => {
+                self.request_copy_motion(crate::api::schema::PaneCopyMotion::LineEnd, outcome)
+            }
+            "first_non_blank" => {
+                self.request_copy_motion(crate::api::schema::PaneCopyMotion::FirstNonBlank, outcome)
+            }
             "history_start" => self.move_copy_history(true, outcome),
             "history_end" => self.move_copy_history(false, outcome),
             "select" => self.begin_copy_selection(false),
@@ -376,29 +376,39 @@ impl ClientShellState {
                 }
             }
             "exit" => self.exit_copy_mode(false, outcome),
-            "next_word" => self
-                .request_copy_motion(crate::api::schema::PaneCopyMotion::NextWordStart, outcome),
+            "next_word" => {
+                self.request_copy_motion(crate::api::schema::PaneCopyMotion::NextWordStart, outcome)
+            }
             "previous_word" => self.request_copy_motion(
                 crate::api::schema::PaneCopyMotion::PreviousWordStart,
                 outcome,
             ),
-            "next_word_end" => self
-                .request_copy_motion(crate::api::schema::PaneCopyMotion::NextWordEnd, outcome),
-            "next_big_word" => self
-                .request_copy_motion(crate::api::schema::PaneCopyMotion::NextBigWordStart, outcome),
+            "next_word_end" => {
+                self.request_copy_motion(crate::api::schema::PaneCopyMotion::NextWordEnd, outcome)
+            }
+            "next_big_word" => self.request_copy_motion(
+                crate::api::schema::PaneCopyMotion::NextBigWordStart,
+                outcome,
+            ),
             "previous_big_word" => self.request_copy_motion(
                 crate::api::schema::PaneCopyMotion::PreviousBigWordStart,
                 outcome,
             ),
-            "next_big_word_end" => self.request_copy_motion(
-                crate::api::schema::PaneCopyMotion::NextBigWordEnd,
+            "next_big_word_end" => self
+                .request_copy_motion(crate::api::schema::PaneCopyMotion::NextBigWordEnd, outcome),
+            "previous_paragraph" => self.request_copy_motion(
+                crate::api::schema::PaneCopyMotion::PreviousParagraph,
                 outcome,
             ),
-            "previous_paragraph" => self.request_copy_motion(crate::api::schema::PaneCopyMotion::PreviousParagraph, outcome),
-            "next_paragraph" => self
-                .request_copy_motion(crate::api::schema::PaneCopyMotion::NextParagraph, outcome),
-            "search_forward" => self.open_copy_search(crate::api::schema::PaneCopySearchDirection::Forward),
-            "search_backward" => self.open_copy_search(crate::api::schema::PaneCopySearchDirection::Backward),
+            "next_paragraph" => {
+                self.request_copy_motion(crate::api::schema::PaneCopyMotion::NextParagraph, outcome)
+            }
+            "search_forward" => {
+                self.open_copy_search(crate::api::schema::PaneCopySearchDirection::Forward)
+            }
+            "search_backward" => {
+                self.open_copy_search(crate::api::schema::PaneCopySearchDirection::Backward)
+            }
             "repeat_search" => self.repeat_copy_search(false, outcome),
             "repeat_search_reverse" => self.repeat_copy_search(true, outcome),
             _ => return false,

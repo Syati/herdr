@@ -547,7 +547,10 @@ fn copy_mode_key_overrides_replace_builtin_actions_and_accept_aliases() {
         KeyCode::Char('b'),
         KeyModifiers::CONTROL,
     ))]);
-    assert_eq!(state.copy_mode.as_ref().unwrap().cursor.col, initial_col + 1);
+    assert_eq!(
+        state.copy_mode.as_ref().unwrap().cursor.col,
+        initial_col + 1
+    );
 }
 
 #[test]
