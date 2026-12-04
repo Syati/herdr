@@ -189,6 +189,13 @@ select = "ctrl+"
     }
 
     #[test]
+    fn global_copy_mode_binding_stays_a_keybinding_diagnostic() {
+        assert!(crate::config::is_keybinding_config_diagnostic(
+            "invalid keybinding: keys.copy_mode = \"ctrl+\"; disabling binding"
+        ));
+    }
+
+    #[test]
     fn duplicate_keys_keep_the_first_action() {
         let (keybinds, diagnostics) = resolve(
             r#"

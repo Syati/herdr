@@ -191,7 +191,7 @@ exit = "ctrl+g"
 
 支持的动作有 `move_left`、`move_right`、`move_up`、`move_down`、`page_up`、`page_down`、`half_page_up`、`half_page_down`、`line_start`、`line_end`、`first_non_blank`、`history_start`、`history_end`、`select`、`select_line`、`copy`、`exit`、`next_word`、`previous_word`、`next_word_end`、`next_big_word`、`previous_big_word`、`next_big_word_end`、`previous_paragraph`、`next_paragraph`、`search_forward`、`search_backward`、`repeat_search` 和 `repeat_search_reverse`。这里请使用直接按键，不要使用 `prefix+`。
 
-配置的按键优先于其他动作的内置按键和前缀键。如果在默认前缀下绑定 `ctrl+b`，复制模式中就无法进入前缀模式。重新绑定 `exit` 后，Esc 仍会清除当前选择或搜索。使用 `""` 或 `[]` 可以移除某个动作的内置按键（`exit` 不能移除）。未知动作、无效按键以及分配给两个动作的按键会由 `herdr config check` 报告；没有可用按键的动作保留内置按键。
+配置的按键优先于其他动作的内置按键和前缀键。如果在默认前缀下绑定 `ctrl+b`，复制模式中就无法进入前缀模式。重新绑定 `exit` 后，只要 Esc 没有绑定到其他动作，仍会清除当前选择或搜索。使用 `""` 或 `[]` 可以移除某个动作的内置按键（`exit` 不能移除）。未知动作、无效按键以及分配给两个动作的按键会由 `herdr config check` 报告；没有可用按键的动作保留内置按键。
 
 ## 索引跳转
 

@@ -63,7 +63,7 @@ pub(crate) fn is_keybinding_config_diagnostic(diagnostic: &str) -> bool {
         return false;
     }
     // Copy mode keys are client-local, even when keybindings come from the endpoint.
-    if diagnostic.contains("copy_mode") {
+    if diagnostic.contains("copy_mode.keys.") {
         return false;
     }
     diagnostic.contains("keybinding") || diagnostic.contains("keys.")
