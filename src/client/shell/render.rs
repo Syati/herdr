@@ -28,6 +28,109 @@ pub(in crate::client::shell) fn render_sidebar_background(
     }
 }
 
+/// Key and label pairs for the copy mode status bar. Hints without a usable key
+/// are left out.
+fn copy_mode_hints(
+    keys: &crate::config::CopyModeKeybinds,
+    clearable: bool,
+    select: &str,
+    match_status: &str,
+) -> Vec<(String, String)> {
+    use crate::config::CopyModeAction as Action;
+
+    let join = |actions: &[(Action, &[&str])], separator: &str| {
+        actions
+            .iter()
+            .flat_map(|(action, builtin)| keys.hint_keys(*action, builtin))
+            .collect::<Vec<_>>()
+            .join(separator)
+    };
+    let movement = [
+        join(
+            &[
+                (Action::MoveLeft, &["h"]),
+                (Action::MoveDown, &["j"]),
+                (Action::MoveUp, &["k"]),
+                (Action::MoveRight, &["l"]),
+            ],
+            "/",
+        ),
+        join(
+            &[
+                (Action::NextWord, &["w"]),
+                (Action::PreviousWord, &["b"]),
+                (Action::NextWordEnd, &["e"]),
+            ],
+            "/",
+        ),
+        join(
+            &[
+                (Action::PreviousParagraph, &["{"]),
+                (Action::NextParagraph, &["}"]),
+            ],
+            " ",
+        ),
+    ]
+    .into_iter()
+    .filter(|group| !group.is_empty())
+    .collect::<Vec<_>>()
+    .join(" ");
+
+    let mut hints = vec![
+        (movement, " move  ".to_owned()),
+        (
+            join(
+                &[
+                    (Action::SearchForward, &["/"]),
+                    (Action::SearchBackward, &["?"]),
+                ],
+                " ",
+            ),
+            " search  ".to_owned(),
+        ),
+        (
+            join(
+                &[
+                    (Action::RepeatSearch, &["n"]),
+                    (Action::RepeatSearchReverse, &["N"]),
+                ],
+                "/",
+            ),
+            format!(" repeat{match_status}  "),
+        ),
+        (
+            join(&[(Action::Select, &["v", "space"])], "/"),
+            format!(" {select}  "),
+        ),
+        (
+            join(&[(Action::Copy, &["y", "enter"])], "/"),
+            " copy  ".to_owned(),
+        ),
+    ];
+
+    // Escape clears first unless it is bound to something other than `exit`.
+    let escape = crate::input::TerminalKey::new(
+        crossterm::event::KeyCode::Esc,
+        crossterm::event::KeyModifiers::empty(),
+    );
+    let bound_escape = keys.action_for(&escape);
+    let escape_clears = matches!(bound_escape, None | Some(Action::Exit));
+    let builtin_exit: &[&str] = if escape_clears && !clearable {
+        &["q", "esc"]
+    } else {
+        &["q"]
+    };
+    if clearable && escape_clears {
+        hints.push(("esc".to_owned(), " clear  ".to_owned()));
+    }
+    hints.push((
+        join(&[(Action::Exit, builtin_exit)], "/"),
+        " exit".to_owned(),
+    ));
+    hints.retain(|(keys, _)| !keys.is_empty());
+    hints
+}
+
 pub(super) fn render_mode_bar(
     buffer: &mut Buffer,
     pane_area: Rect,
@@ -36,6 +139,7 @@ pub(super) fn render_mode_bar(
     endpoint_error: Option<&str>,
     update_available: bool,
     keybinds: &LiveKeybindConfig,
+    copy_mode_keys: &crate::config::CopyModeKeybinds,
     palette: &Palette,
 ) -> Option<Rect> {
     if (mode == ClientShellMode::Terminal && endpoint_error.is_none()) || pane_area.is_empty() {
@@ -169,28 +273,15 @@ pub(super) fn render_mode_bar(
                         .map(|current| format!(" {}/{}", current + 1, copy_mode.search_total))
                         .or_else(|| (!copy_mode.search_query.is_empty()).then(|| " 0/0".to_owned()))
                         .unwrap_or_default();
-                    let (exit_keys, exit_label) =
-                        if copy_mode.search_query.is_empty() && copy_mode.selection.is_none() {
-                            ("q/esc", " exit")
-                        } else {
-                            ("esc", " clear  q exit")
-                        };
-                    segments.extend([
-                        (" COPY ".to_owned(), mode_style),
-                        (" ".to_owned(), base),
-                        ("h/j/k/l w/b/e { }".to_owned(), key),
-                        (" move  ".to_owned(), base),
-                        ("/ ?".to_owned(), key),
-                        (" search  ".to_owned(), base),
-                        ("n/N".to_owned(), key),
-                        (format!(" repeat{match_status}  "), base),
-                        ("v/space".to_owned(), key),
-                        (format!(" {select}  "), base),
-                        ("y/enter".to_owned(), key),
-                        (" copy  ".to_owned(), base),
-                        (exit_keys.to_owned(), key),
-                        (exit_label.to_owned(), base),
-                    ]);
+                    segments.extend([(" COPY ".to_owned(), mode_style), (" ".to_owned(), base)]);
+                    for (keys, label) in copy_mode_hints(
+                        copy_mode_keys,
+                        copy_mode.is_clearable(),
+                        select,
+                        &match_status,
+                    ) {
+                        segments.extend([(keys, key), (label, base)]);
+                    }
                 }
             }
             ClientShellMode::Terminal => unreachable!(),
@@ -374,4 +465,44 @@ pub(super) fn put_text(buffer: &mut Buffer, x: u16, y: u16, width: u16, text: &s
 
 pub(super) fn display_width(text: &str) -> u16 {
     UnicodeWidthStr::width(text).min(u16::MAX as usize) as u16
+}
+
+#[cfg(test)]
+mod copy_mode_hint_tests {
+    use super::copy_mode_hints;
+
+    fn bar(toml: &str, clearable: bool) -> String {
+        let config: crate::config::Config = toml::from_str(toml).expect("config");
+        copy_mode_hints(&config.copy_mode.resolve().0, clearable, "select", "")
+            .into_iter()
+            .map(|(keys, label)| keys + &label)
+            .collect()
+    }
+
+    #[test]
+    fn default_keys_keep_the_builtin_hints() {
+        assert_eq!(
+            bar("", false),
+            "h/j/k/l w/b/e { } move  / ? search  n/N repeat  v/space select  y/enter copy  q/esc exit"
+        );
+        assert!(bar("", true).ends_with("copy  esc clear  q exit"));
+    }
+
+    #[test]
+    fn overridden_unbound_and_claimed_keys_change_the_hints() {
+        let config = r#"
+[copy_mode.keys]
+move_left = ["ctrl+b", "left"]
+select = "ctrl+space"
+copy = "q"
+exit = "ctrl+g"
+search_forward = []
+search_backward = []
+"#;
+        assert_eq!(
+            bar(config, false),
+            "ctrl+b/j/k/l w/b/e { } move  n/N repeat  ctrl+space select  q copy  ctrl+g exit"
+        );
+        assert!(bar(config, true).ends_with("esc clear  ctrl+g exit"));
+    }
 }

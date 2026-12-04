@@ -86,6 +86,31 @@ impl CopyModeKeybinds {
     pub(crate) fn overrides(&self, action: CopyModeAction) -> bool {
         self.overridden.contains(&action)
     }
+
+    /// The keys to advertise for an action: its first configured key, or the
+    /// built-in labels that no other action has claimed.
+    pub(crate) fn hint_keys(&self, action: CopyModeAction, builtin: &[&str]) -> Vec<String> {
+        if self.overrides(action) {
+            return self
+                .bindings
+                .iter()
+                .find(|(_, bound)| *bound == action)
+                .map(|(combo, _)| format_key_combo(*combo))
+                .into_iter()
+                .collect();
+        }
+        builtin
+            .iter()
+            .filter(|label| {
+                // Match the way dispatch does, so `shift+g` also claims `G`.
+                parse_key_combo(label).is_some_and(|(code, modifiers)| {
+                    self.action_for(&TerminalKey::new(code, modifiers))
+                        .is_none()
+                })
+            })
+            .map(|label| (*label).to_owned())
+            .collect()
+    }
 }
 
 impl CopyModeConfig {
@@ -193,6 +218,15 @@ select = "ctrl+"
         assert!(crate::config::is_keybinding_config_diagnostic(
             "invalid keybinding: keys.copy_mode = \"ctrl+\"; disabling binding"
         ));
+    }
+
+    #[test]
+    fn hints_drop_builtin_keys_claimed_by_another_spelling() {
+        let (keybinds, _) = resolve("[copy_mode.keys]\nexit = \"shift+g\"\n");
+
+        assert!(keybinds
+            .hint_keys(CopyModeAction::HistoryEnd, &["G"])
+            .is_empty());
     }
 
     #[test]
