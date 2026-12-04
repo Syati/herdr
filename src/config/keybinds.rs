@@ -64,7 +64,7 @@ impl BindingConfig {
         Self::One(String::new())
     }
 
-    fn values(&self) -> Vec<&str> {
+    pub(super) fn values(&self) -> Vec<&str> {
         match self {
             Self::One(value) => vec![value.as_str()],
             Self::Many(values) => values.iter().map(String::as_str).collect(),
@@ -1323,6 +1323,10 @@ pub(crate) fn parse_key_combo(s: &str) -> Option<KeyCombo> {
         "right" => KeyCode::Right,
         "up" => KeyCode::Up,
         "down" => KeyCode::Down,
+        "home" => KeyCode::Home,
+        "end" => KeyCode::End,
+        "pageup" | "page_up" | "page-up" => KeyCode::PageUp,
+        "pagedown" | "page_down" | "page-down" => KeyCode::PageDown,
         "minus" => KeyCode::Char('-'),
         "comma" => KeyCode::Char(','),
         "period" => KeyCode::Char('.'),
@@ -1589,6 +1593,38 @@ mod tests {
         assert_eq!(
             parse_key_combo("v"),
             Some((KeyCode::Char('v'), KeyModifiers::empty()))
+        );
+    }
+
+    #[test]
+    fn parse_copy_mode_navigation_keys() {
+        assert_eq!(
+            parse_key_combo("home"),
+            Some((KeyCode::Home, KeyModifiers::empty()))
+        );
+        assert_eq!(
+            parse_key_combo("end"),
+            Some((KeyCode::End, KeyModifiers::empty()))
+        );
+        assert_eq!(
+            parse_key_combo("pageup"),
+            Some((KeyCode::PageUp, KeyModifiers::empty()))
+        );
+        assert_eq!(
+            parse_key_combo("pagedown"),
+            Some((KeyCode::PageDown, KeyModifiers::empty()))
+        );
+
+        let config: Config = toml::from_str(
+            r#"
+[copy_mode.keys]
+move_left = ["ctrl+b", "left"]
+"#,
+        )
+        .unwrap();
+        assert_eq!(
+            config.copy_mode.keys.get("move_left"),
+            Some(&BindingConfig::Many(vec!["ctrl+b".into(), "left".into()]))
         );
     }
 

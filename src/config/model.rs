@@ -318,11 +318,22 @@ pub struct Config {
     pub server: ServerConfig,
     pub update: UpdateConfig,
     pub keys: KeysConfig,
+    pub copy_mode: CopyModeConfig,
     pub ui: UiConfig,
     pub worktrees: WorktreesConfig,
     pub advanced: AdvancedConfig,
     pub experimental: ExperimentalConfig,
     pub remote: RemoteConfig,
+}
+
+/// Key overrides for actions while the terminal copy mode is active.
+///
+/// Each entry replaces that action's built-in keys. Values use the same key
+/// labels as `[keys]`, for example `move_left = ["ctrl+b"]`.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct CopyModeConfig {
+    pub keys: std::collections::BTreeMap<String, BindingConfig>,
 }
 
 #[derive(Debug)]

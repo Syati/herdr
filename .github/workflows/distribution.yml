@@ -57,6 +57,38 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Fetch published documentation refs
+        run: |
+          python3 - <<'PY'
+          import json
+          import subprocess
+
+          with open("docs/versions/manifest.json", encoding="utf-8") as manifest_file:
+              versions = json.load(manifest_file)
+          with open("distribution/preview.json", encoding="utf-8") as preview_file:
+              preview = json.load(preview_file)
+
+          tags = {
+              entry["tag"]
+              for entry in versions["versions"]
+              if entry.get("commit")
+          }
+          active_build = preview["builds"][preview["build_id"]]
+          tags.add(active_build["tag"])
+
+          refspecs = [f"refs/tags/{tag}:refs/tags/{tag}" for tag in sorted(tags)]
+          subprocess.run(
+              [
+                  "git",
+                  "fetch",
+                  "--no-tags",
+                  "https://github.com/herdrdev/herdr.git",
+                  *refspecs,
+              ],
+              check=True,
+          )
+          PY
+
       - name: Install Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
