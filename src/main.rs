@@ -230,7 +230,7 @@ const DEFAULT_CONFIG: &str = r##"# herdr configuration
 # line_start = "ctrl+a"
 # line_end = "ctrl+e"
 # select = "ctrl+space"
-# copy = "ctrl+w"
+# copy = "alt+w"
 # exit = "ctrl+g"
 
 # Size of the virtual terminal used when no client is attached.
