@@ -29,6 +29,11 @@ test-one filter:
 ui-hot-path-architecture-test:
     {{python}} -m unittest scripts.test_ui_hot_path_architecture
 
+# Run the debug build isolated from an installed herdr, e.g. `just dev server stop`
+[unix]
+dev *args:
+    env -u HERDR_ENV -u HERDR_SOCKET_PATH -u HERDR_CLIENT_SOCKET_PATH mise x zig@0.16.0 -- cargo run --locked -- {{args}}
+
 # Run fast local lint checks
 [unix]
 lint:
