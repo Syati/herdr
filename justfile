@@ -34,6 +34,13 @@ ui-hot-path-architecture-test:
 dev *args:
     env -u HERDR_ENV -u HERDR_SOCKET_PATH -u HERDR_CLIENT_SOCKET_PATH mise x zig@0.16.0 -- cargo run --locked -- {{args}}
 
+# Install the release build of this fork into ~/.local/bin
+[unix]
+install:
+    mise x zig@0.16.0 -- cargo build --release --locked
+    mkdir -p "$HOME/.local/bin"
+    install -m 755 target/release/herdr "$HOME/.local/bin/herdr"
+
 # Run fast local lint checks
 [unix]
 lint:
