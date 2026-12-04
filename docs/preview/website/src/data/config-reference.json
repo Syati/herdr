@@ -862,18 +862,6 @@
       ]
     },
     {
-      "id": "copy-mode",
-      "title": "Copy mode",
-      "keys": [
-        {
-          "key": "copy_mode.keys",
-          "type": "table",
-          "default": "{}",
-          "description": "Override built-in copy mode actions with one or more direct keybindings. See the Keybindings section in the configuration guide for action names and an Emacs example."
-        }
-      ]
-    },
-    {
       "id": "ui",
       "title": "UI and sidebar",
       "keys": [

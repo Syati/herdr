@@ -174,25 +174,6 @@ Key strings accept plain keys, modifier combinations such as `ctrl+a`, `shift+n`
 
 If you have old custom keybindings and want the new defaults, run `herdr config reset-keys`. Herdr backs up `config.toml`, removes `[keys]` and `[[keys.command]]`, and uses built-in v2 defaults after restart or `herdr server reload-config`.
 
-### Copy mode keys
-
-Copy mode has its own keybindings. Set only the actions you want to change; each configured action replaces its built-in keys. Values accept a key or an array of direct keybindings:
-
-```toml
-[copy_mode.keys]
-move_left = ["ctrl+b", "left"]
-move_right = ["ctrl+f", "right"]
-move_up = "ctrl+p"
-move_down = "ctrl+n"
-line_start = "ctrl+a"
-line_end = "ctrl+e"
-select = "ctrl+space"
-copy = "ctrl+w"
-exit = "q"
-```
-
-Supported actions are `move_left`, `move_right`, `move_up`, `move_down`, `page_up`, `page_down`, `half_page_up`, `half_page_down`, `line_start`, `line_end`, `first_non_blank`, `history_start`, `history_end`, `select`, `select_line`, `copy`, `exit`, `next_word`, `previous_word`, `next_word_end`, `next_big_word`, `previous_big_word`, `next_big_word_end`, `previous_paragraph`, `next_paragraph`, `search_forward`, `search_backward`, `repeat_search`, and `repeat_search_reverse`. A configured key must be direct (it cannot use `prefix+`).
-
 ## Indexed jumps
 
 Indexed keybindings use `1..9` in normal keybinding fields:
