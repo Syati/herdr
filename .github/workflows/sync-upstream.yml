@@ -1,48 +1,46 @@
 name: Sync upstream release
 
-# Opens a pull request into custom when herdrdev/herdr publishes a stable release
-# newer than the version custom is based on. Merge it with a merge commit.
+# Opens an issue when herdrdev/herdr publishes a stable release newer than the
+# version custom is based on. The merge itself is done locally.
 on:
   schedule:
     - cron: '17 21 * * *'
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Release tag to check instead of the latest one, e.g. v0.9.99
+        required: false
 
 permissions:
   contents: read
+  issues: write
 
 concurrency:
   group: sync-upstream
   cancel-in-progress: false
 
 jobs:
-  sync:
+  notify:
     if: github.repository == 'Syati/herdr' && github.ref == 'refs/heads/custom'
     runs-on: ubuntu-latest
-    # Holds SYNC_TOKEN; restrict this environment to the custom branch.
-    environment: sync-upstream
 
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
         with:
-          fetch-depth: 0
           persist-credentials: false
 
-      - name: Open a pull request for a new upstream release
+      - name: Open an issue for a new upstream release
         shell: bash
         env:
-          # Fine-grained token for this repository with write access to contents,
-          # pull requests and workflows. GITHUB_TOKEN cannot push workflow changes,
-          # and pull requests it opens do not run CI.
-          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
           set -euo pipefail
 
-          if [[ -z "$GH_TOKEN" ]]; then
-            echo "::error::the SYNC_TOKEN secret is not set"
-            exit 1
+          tag="$RELEASE_TAG"
+          if [[ -z "$tag" ]]; then
+            tag="$(gh api repos/herdrdev/herdr/releases/latest --jq .tag_name)"
           fi
-
-          tag="$(gh api repos/herdrdev/herdr/releases/latest --jq .tag_name)"
           if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::unexpected release tag: $tag"
             exit 1
@@ -56,24 +54,25 @@ jobs:
             exit 0
           fi
 
-          # A closed pull request means the release was skipped on purpose.
-          branch="sync/$tag"
-          existing="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$branch" --state all --json number --jq length)"
+          # A closed issue means the release was handled or skipped on purpose.
+          title="chore: sync upstream $tag"
+          existing="$(gh issue list --repo "$GITHUB_REPOSITORY" --state all --limit 200 \
+            --json title --jq "[.[] | select(.title == \"$title\")] | length")"
           if [[ "$existing" != 0 ]]; then
-            echo "a pull request for $branch already exists"
+            echo "an issue for $tag already exists"
             exit 0
-          fi
-
-          # Never move an existing branch, it may hold conflict resolutions.
-          gh auth setup-git
-          if ! git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
-            git fetch --no-tags https://github.com/herdrdev/herdr "refs/tags/$tag"
-            git push origin "FETCH_HEAD^{commit}:refs/heads/$branch"
           fi
 
           body="Upstream release: https://github.com/herdrdev/herdr/releases/tag/$tag
 
-          Merge with a merge commit, not a squash, or the next sync conflicts again.
-          To resolve conflicts, merge custom into $branch locally and push."
-          gh pr create --repo "$GITHUB_REPOSITORY" --base custom --head "$branch" \
-            --title "chore: sync upstream $tag" --body "$body"
+          On the custom branch:
+
+              git fetch https://github.com/herdrdev/herdr tag $tag
+              git merge --no-ff $tag
+              just install
+              git push origin custom
+
+          Then restart the Herdr server and close this issue."
+          # Assigning the owner makes sure GitHub sends a notification.
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body" \
+            --assignee "$GITHUB_REPOSITORY_OWNER"
