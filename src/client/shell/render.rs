@@ -41,7 +41,7 @@ fn copy_mode_hints(
     let join = |actions: &[(Action, &[&str])], separator: &str| {
         actions
             .iter()
-            .flat_map(|(action, builtin)| keys.hint_keys(*action, builtin))
+            .flat_map(|(action, builtin)| keys.hint_keys(*action, builtin, false))
             .collect::<Vec<_>>()
             .join(separator)
     };
@@ -115,18 +115,19 @@ fn copy_mode_hints(
     );
     let bound_escape = keys.action_for(&escape);
     let escape_clears = matches!(bound_escape, None | Some(Action::Exit));
+    let escape_only_clears = clearable && escape_clears;
+    if escape_only_clears {
+        hints.push(("esc".to_owned(), " clear  ".to_owned()));
+    }
     let builtin_exit: &[&str] = if escape_clears && !clearable {
         &["q", "esc"]
     } else {
         &["q"]
     };
-    if clearable && escape_clears {
-        hints.push(("esc".to_owned(), " clear  ".to_owned()));
-    }
-    hints.push((
-        join(&[(Action::Exit, builtin_exit)], "/"),
-        " exit".to_owned(),
-    ));
+    let exit_keys = keys
+        .hint_keys(Action::Exit, builtin_exit, escape_only_clears)
+        .join("/");
+    hints.push((exit_keys, " exit".to_owned()));
     hints.retain(|(keys, _)| !keys.is_empty());
     hints
 }
@@ -504,5 +505,15 @@ search_backward = []
             "ctrl+b/j/k/l w/b/e { } move  n/N repeat  ctrl+space select  q copy  ctrl+g exit"
         );
         assert!(bar(config, true).ends_with("esc clear  ctrl+g exit"));
+    }
+
+    #[test]
+    fn escape_is_not_advertised_as_exit_while_it_clears() {
+        let both = "[copy_mode.keys]\nexit = [\"esc\", \"x\"]\n";
+        assert!(bar(both, false).ends_with("copy  esc exit"));
+        assert!(bar(both, true).ends_with("copy  esc clear  x exit"));
+
+        let only = "[copy_mode.keys]\nexit = \"esc\"\n";
+        assert!(bar(only, true).ends_with("copy  esc clear  "));
     }
 }

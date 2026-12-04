@@ -1,5 +1,6 @@
 use std::collections::BTreeSet;
 
+use crossterm::event::KeyCode;
 use tracing::warn;
 
 use super::{
@@ -88,13 +89,21 @@ impl CopyModeKeybinds {
     }
 
     /// The keys to advertise for an action: its first configured key, or the
-    /// built-in labels that no other action has claimed.
-    pub(crate) fn hint_keys(&self, action: CopyModeAction, builtin: &[&str]) -> Vec<String> {
+    /// built-in labels that no other action has claimed. `skip_escape` leaves
+    /// out Escape while it clears instead of running the action.
+    pub(crate) fn hint_keys(
+        &self,
+        action: CopyModeAction,
+        builtin: &[&str],
+        skip_escape: bool,
+    ) -> Vec<String> {
         if self.overrides(action) {
             return self
                 .bindings
                 .iter()
-                .find(|(_, bound)| *bound == action)
+                .find(|((code, _), bound)| {
+                    *bound == action && !(skip_escape && *code == KeyCode::Esc)
+                })
                 .map(|(combo, _)| format_key_combo(*combo))
                 .into_iter()
                 .collect();
@@ -173,7 +182,7 @@ impl CopyModeConfig {
 
 #[cfg(test)]
 mod tests {
-    use crossterm::event::{KeyCode, KeyModifiers};
+    use crossterm::event::KeyModifiers;
 
     use super::*;
     use crate::config::Config;
@@ -225,7 +234,7 @@ select = "ctrl+"
         let (keybinds, _) = resolve("[copy_mode.keys]\nexit = \"shift+g\"\n");
 
         assert!(keybinds
-            .hint_keys(CopyModeAction::HistoryEnd, &["G"])
+            .hint_keys(CopyModeAction::HistoryEnd, &["G"], false)
             .is_empty());
     }
 
