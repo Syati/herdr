@@ -189,9 +189,11 @@ copy = "alt+w"
 exit = "ctrl+g"
 ```
 
-`move_left`、`move_right`、`move_up`、`move_down`、`page_up`、`page_down`、`half_page_up`、`half_page_down`、`line_start`、`line_end`、`first_non_blank`、`history_start`、`history_end`、`select`、`select_line`、`copy`、`exit`、`next_word`、`previous_word`、`next_word_end`、`next_big_word`、`previous_big_word`、`next_big_word_end`、`previous_paragraph`、`next_paragraph`、`search_forward`、`search_backward`、`repeat_search`、`repeat_search_reverse` を設定できます。ここでは `prefix+` を使わず、直接入力されるキーを指定します。
+`move_left`、`move_right`、`move_up`、`move_down`、`page_up`、`page_down`、`half_page_up`、`half_page_down`、`line_start`、`line_end`、`first_non_blank`、`history_start`、`history_end`、`select`、`select_line`、`copy`、`exit`、`next_word`、`previous_word`、`next_word_end`、`next_big_word`、`previous_big_word`、`next_big_word_end`、`previous_paragraph`、`next_paragraph`、`search_forward`、`search_backward`、`repeat_search`、`repeat_search_reverse`、`search_next`、`search_previous` を設定できます。ここでは `prefix+` を使わず、直接入力されるキーを指定します。
 
 設定したキーは、他のアクションの組み込みキーと prefix キーより優先されます。既定の prefix のまま `ctrl+b` を割り当てると、コピーモード中は prefix モードに入れません。`exit` を変更しても、Esc を別のアクションに割り当てていなければ、選択や検索を消せます。`""` または `[]` を指定すると組み込みキーを解除できます (`exit` は解除できません)。不明なアクション、不正なキー、2 つのアクションへの重複指定は `herdr config check` で報告され、有効なキーがないアクションは組み込みキーのままです。
+
+`search_next` と `search_previous` には組み込みキーがありません。検索していないときは検索欄を開き、検索後は検索した向きに関係なく次または前の一致へ移動します。Emacs 風にするには `search_next = "ctrl+s"` と `search_previous = "ctrl+r"` を指定します。新しい検索は引き続き `/` と `?` で始められます。
 
 ## インデックス付きジャンプ
 

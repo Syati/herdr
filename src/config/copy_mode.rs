@@ -66,6 +66,8 @@ copy_mode_actions! {
     SearchBackward => "search_backward",
     RepeatSearch => "repeat_search",
     RepeatSearchReverse => "repeat_search_reverse",
+    SearchNext => "search_next",
+    SearchPrevious => "search_previous",
 }
 
 /// `[copy_mode.keys]` after validation.

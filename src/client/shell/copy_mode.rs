@@ -262,6 +262,8 @@ impl ClientShellState {
             Action::SearchBackward => self.open_copy_search(Direction::Backward),
             Action::RepeatSearch => self.repeat_copy_search(false, outcome),
             Action::RepeatSearchReverse => self.repeat_copy_search(true, outcome),
+            Action::SearchNext => self.search_or_step(Direction::Forward, outcome),
+            Action::SearchPrevious => self.search_or_step(Direction::Backward, outcome),
         }
         outcome.repaint = true;
     }
@@ -335,6 +337,23 @@ impl ClientShellState {
             direction,
             query: TextEditor::default(),
         });
+    }
+
+    /// Step to the next match in `direction`, whichever way the search started,
+    /// or open the search prompt when there is no search yet.
+    fn search_or_step(
+        &mut self,
+        direction: crate::api::schema::PaneCopySearchDirection,
+        outcome: &mut ClientShellInput,
+    ) {
+        let Some(copy_mode) = self.copy_mode.as_ref() else {
+            return;
+        };
+        if copy_mode.search_query.is_empty() {
+            self.open_copy_search(direction);
+        } else {
+            self.request_copy_search(copy_mode.search_query.clone(), direction, true, outcome);
+        }
     }
 
     fn repeat_copy_search(&mut self, reverse: bool, outcome: &mut ClientShellInput) {

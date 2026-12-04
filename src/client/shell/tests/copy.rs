@@ -2386,3 +2386,63 @@ fn rebinding_exit_keeps_escape_clearing_the_selection() {
     press(&mut state, KeyCode::Char('x'));
     assert!(state.copy_mode.is_none());
 }
+
+#[test]
+fn search_next_and_previous_open_a_search_then_step_in_a_fixed_direction() {
+    use crate::api::schema::PaneCopySearchDirection as Direction;
+
+    let config: Config = toml::from_str(
+        "[copy_mode.keys]\nsearch_next = \"ctrl+s\"\nsearch_previous = \"ctrl+r\"\n",
+    )
+    .expect("config");
+    for (key, expected) in [('s', Direction::Forward), ('r', Direction::Backward)] {
+        let mut state = ClientShellState::new(ClientShellConfig::from_config(&config));
+        state.set_snapshot(Box::new(snapshot()));
+        let mut pane_surface = surface();
+        pane_surface.panes[0].scroll = Some(crate::protocol::PaneSurfaceScrollMetrics {
+            offset_from_bottom: 0,
+            max_offset_from_bottom: 20,
+            viewport_rows: 2,
+        });
+        state.set_pane_surface(pane_surface);
+        state.compose(106, 20).expect("composed frame");
+        let mut enter = ClientShellInput::default();
+        state.record_binding(
+            crate::input::KeybindMatch::Action(crate::input::KeybindAction::CopyMode),
+            &mut enter,
+        );
+        let press = |state: &mut ClientShellState| {
+            state.handle_raw_events(vec![RawInputEvent::Key(crate::input::TerminalKey::new(
+                KeyCode::Char(key),
+                KeyModifiers::CONTROL,
+            ))])
+        };
+
+        press(&mut state);
+        let copy_mode = state.copy_mode.as_mut().expect("copy mode");
+        assert_eq!(
+            copy_mode
+                .search_prompt
+                .take()
+                .map(|prompt| prompt.direction),
+            Some(expected)
+        );
+
+        // The search started the other way round; the key still decides.
+        copy_mode.search_query = "needle".into();
+        copy_mode.search_direction = Some(match expected {
+            Direction::Forward => Direction::Backward,
+            Direction::Backward => Direction::Forward,
+        });
+        let step = press(&mut state);
+        assert!(step.actions.iter().any(|action| matches!(
+            action,
+            ClientShellAction::Endpoint { request, .. }
+                if matches!(
+                    &request.method,
+                    crate::api::schema::Method::PaneCopySearch(params)
+                        if params.query == "needle" && params.direction == expected
+                )
+        )));
+    }
+}
