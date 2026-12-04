@@ -55,6 +55,16 @@ fn builtin_copy_mode_action(key: &crate::input::TerminalKey) -> Option<CopyModeA
     )
 }
 
+impl ClientCopyModeState {
+    /// Whether Escape has a selection or search to clear before it exits.
+    pub(super) fn is_clearable(&self) -> bool {
+        self.selection.is_some()
+            || !self.search_query.is_empty()
+            || !self.search_matches.is_empty()
+            || self.search_direction.is_some()
+    }
+}
+
 impl ClientShellState {
     pub(super) fn reset_copy_pipeline(&mut self) {
         self.copy_session_generation = self.copy_session_generation.saturating_add(1);
@@ -191,11 +201,7 @@ impl ClientShellState {
         let Some(copy_mode) = self.copy_mode.as_mut() else {
             return false;
         };
-        if copy_mode.selection.is_none()
-            && copy_mode.search_query.is_empty()
-            && copy_mode.search_matches.is_empty()
-            && copy_mode.search_direction.is_none()
-        {
+        if !copy_mode.is_clearable() {
             return false;
         }
         copy_mode.selection = None;
