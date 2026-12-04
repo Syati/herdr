@@ -180,18 +180,18 @@ Copy mode has its own keybindings. Set only the actions you want to change; each
 
 ```toml
 [copy_mode.keys]
-move_left = ["ctrl+b", "left"]
-move_right = ["ctrl+f", "right"]
 move_up = "ctrl+p"
 move_down = "ctrl+n"
 line_start = "ctrl+a"
 line_end = "ctrl+e"
 select = "ctrl+space"
 copy = "ctrl+w"
-exit = "q"
+exit = "ctrl+g"
 ```
 
 Supported actions are `move_left`, `move_right`, `move_up`, `move_down`, `page_up`, `page_down`, `half_page_up`, `half_page_down`, `line_start`, `line_end`, `first_non_blank`, `history_start`, `history_end`, `select`, `select_line`, `copy`, `exit`, `next_word`, `previous_word`, `next_word_end`, `next_big_word`, `previous_big_word`, `next_big_word_end`, `previous_paragraph`, `next_paragraph`, `search_forward`, `search_backward`, `repeat_search`, and `repeat_search_reverse`. A configured key must be direct (it cannot use `prefix+`).
+
+Configured keys win over the built-in keys of other actions and over the prefix key, so binding `ctrl+b` with the default prefix blocks prefix mode while copy mode is active. Rebinding `exit` leaves Esc clearing an active selection or search. Use `""` or `[]` to remove an action's built-in keys; `exit` cannot be unbound. Unknown actions, invalid keys, and keys assigned to two actions are reported by `herdr config check`, and an action with no usable key keeps its built-in keys.
 
 ## Indexed jumps
 

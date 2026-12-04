@@ -317,7 +317,9 @@ fn config_check(args: &[String]) -> std::io::Result<i32> {
         }
     }
 
-    let diagnostics = crate::config::Config::load().diagnostics;
+    let loaded = crate::config::Config::load();
+    let mut diagnostics = loaded.diagnostics;
+    diagnostics.extend(loaded.config.copy_mode.resolve().1);
     if diagnostics.is_empty() {
         println!("config: ok");
     } else {

@@ -188,11 +188,13 @@ fn run_client_with_mode(
     let client_rendered_shell = attach_request.is_none();
     let socket_path = client_socket_path();
     let keybinding_source = client_shell_keybinding_source();
+    let mut config_diagnostics = loaded_config.diagnostics.clone();
+    config_diagnostics.extend(loaded_config.config.copy_mode.resolve().1);
     let startup_config_diagnostic =
         if keybinding_source == shell::ClientShellKeybindingSource::Endpoint {
-            crate::config::config_diagnostic_summary_without_keybindings(&loaded_config.diagnostics)
+            crate::config::config_diagnostic_summary_without_keybindings(&config_diagnostics)
         } else {
-            crate::config::config_diagnostic_summary(&loaded_config.diagnostics)
+            crate::config::config_diagnostic_summary(&config_diagnostics)
         };
     let shell_config = client_rendered_shell.then(|| {
         shell::ClientShellConfig::from_config(&loaded_config.config)

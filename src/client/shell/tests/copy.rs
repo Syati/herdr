@@ -2346,3 +2346,43 @@ fn copy_mode_repeat_during_projection_gap_stays_active() {
         );
     }
 }
+
+#[test]
+fn rebinding_exit_keeps_escape_clearing_the_selection() {
+    let mut config = Config::default();
+    config
+        .copy_mode
+        .keys
+        .insert("exit".to_owned(), crate::config::BindingConfig::one("x"));
+    let mut state = ClientShellState::new(ClientShellConfig::from_config(&config));
+    state.set_snapshot(Box::new(snapshot()));
+    let mut pane_surface = surface();
+    pane_surface.panes[0].scroll = Some(crate::protocol::PaneSurfaceScrollMetrics {
+        offset_from_bottom: 0,
+        max_offset_from_bottom: 20,
+        viewport_rows: 2,
+    });
+    state.set_pane_surface(pane_surface);
+    state.compose(106, 20).expect("composed frame");
+    let mut enter = ClientShellInput::default();
+    state.record_binding(
+        crate::input::KeybindMatch::Action(crate::input::KeybindAction::CopyMode),
+        &mut enter,
+    );
+    let press = |state: &mut ClientShellState, code| {
+        state.handle_raw_events(vec![RawInputEvent::Key(crate::input::TerminalKey::new(
+            code,
+            KeyModifiers::empty(),
+        ))]);
+    };
+
+    press(&mut state, KeyCode::Char('v'));
+    assert!(state.copy_mode.as_ref().unwrap().selection.is_some());
+    press(&mut state, KeyCode::Esc);
+    assert!(state.copy_mode.as_ref().unwrap().selection.is_none());
+    press(&mut state, KeyCode::Esc);
+    press(&mut state, KeyCode::Char('q'));
+    assert_eq!(state.mode, ClientShellMode::Copy);
+    press(&mut state, KeyCode::Char('x'));
+    assert!(state.copy_mode.is_none());
+}

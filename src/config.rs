@@ -1,5 +1,6 @@
 use crossterm::event::{KeyCode, KeyModifiers};
 
+mod copy_mode;
 mod io;
 mod keybinds;
 mod model;
@@ -38,6 +39,7 @@ pub use self::{
     window_title::{WindowTitlePart, WindowTitleTemplate, WindowTitleToken},
 };
 
+pub(crate) use self::copy_mode::{CopyModeAction, CopyModeKeybinds};
 pub(crate) use self::keybinds::parse_key_combo;
 pub(crate) use self::write::{update_file_at, write_edit, ConfigEdit};
 pub(crate) use self::{
@@ -58,6 +60,10 @@ pub const CONFIG_PATH_ENV_VAR: &str = "HERDR_CONFIG_PATH";
 pub(crate) fn is_keybinding_config_diagnostic(diagnostic: &str) -> bool {
     if diagnostic.starts_with("config parse error:") || diagnostic.starts_with("config read error:")
     {
+        return false;
+    }
+    // Copy mode keys are client-local, even when keybindings come from the endpoint.
+    if diagnostic.contains("copy_mode") {
         return false;
     }
     diagnostic.contains("keybinding") || diagnostic.contains("keys.")

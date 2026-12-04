@@ -6,6 +6,7 @@ use super::{model::LoadedConfig, Config, CONFIG_PATH_ENV_VAR};
 
 const KNOWN_TOP_LEVEL_CONFIG_KEYS: &[&str] = &[
     "advanced",
+    "copy_mode",
     "experimental",
     "keys",
     "onboarding",
@@ -302,6 +303,14 @@ fn load_live_config_from_str(content: &str) -> Result<LoadedConfig, Vec<String>>
         &mut diagnostics,
         &mut invalid_sections,
         |section| config.keys = section,
+    );
+    load_live_section(
+        table,
+        "copy_mode",
+        "copy mode config",
+        &mut diagnostics,
+        &mut invalid_sections,
+        |section| config.copy_mode = section,
     );
     load_live_section(
         table,
@@ -750,6 +759,20 @@ fn upsert_section_raw(content: &str, section: &str, key: &str, value: &str) -> S
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn copy_mode_keys_survive_startup_and_live_loading() {
+        let content = "[copy_mode.keys]\nmove_left = \"a\"\n";
+        assert!(unknown_top_level_sections_from_str(content).1.is_empty());
+
+        let loaded = load_live_config_from_str(content).expect("live config");
+        assert!(loaded.diagnostics.is_empty(), "{:?}", loaded.diagnostics);
+        assert!(loaded.config.copy_mode.keys.contains_key("move_left"));
+
+        let invalid =
+            load_live_config_from_str("[copy_mode.keys]\nmove_left = 1\n").expect("live config");
+        assert_eq!(invalid.invalid_sections, ["copy_mode"]);
+    }
 
     #[test]
     fn upsert_top_level_bool_replaces_existing_value() {
