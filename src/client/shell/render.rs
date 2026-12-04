@@ -76,6 +76,22 @@ fn copy_mode_hints(
     .collect::<Vec<_>>()
     .join(" ");
 
+    // `search_next` and `search_previous` have no built-in keys, so they only
+    // replace the repeat hint once configured.
+    let mut repeat = join(
+        &[(Action::SearchNext, &[]), (Action::SearchPrevious, &[])],
+        "/",
+    );
+    if repeat.is_empty() {
+        repeat = join(
+            &[
+                (Action::RepeatSearch, &["n"]),
+                (Action::RepeatSearchReverse, &["N"]),
+            ],
+            "/",
+        );
+    }
+
     let mut hints = vec![
         (movement, " move  ".to_owned()),
         (
@@ -88,16 +104,7 @@ fn copy_mode_hints(
             ),
             " search  ".to_owned(),
         ),
-        (
-            join(
-                &[
-                    (Action::RepeatSearch, &["n"]),
-                    (Action::RepeatSearchReverse, &["N"]),
-                ],
-                "/",
-            ),
-            format!(" repeat{match_status}  "),
-        ),
+        (repeat, format!(" repeat{match_status}  ")),
         (
             join(&[(Action::Select, &["v", "space"])], "/"),
             format!(" {select}  "),
@@ -505,6 +512,12 @@ search_backward = []
             "ctrl+b/j/k/l w/b/e { } move  n/N repeat  ctrl+space select  q copy  ctrl+g exit"
         );
         assert!(bar(config, true).ends_with("esc clear  ctrl+g exit"));
+    }
+
+    #[test]
+    fn search_next_and_previous_replace_the_repeat_hint() {
+        let config = "[copy_mode.keys]\nsearch_next = \"ctrl+s\"\nsearch_previous = \"ctrl+r\"\n";
+        assert!(bar(config, false).contains("/ ? search  ctrl+s/ctrl+r repeat"));
     }
 
     #[test]
